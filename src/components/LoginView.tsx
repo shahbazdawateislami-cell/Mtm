@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ExternalLink, KeyRound, Lock, ShieldCheck, Users } from 'lucide-react';
+import { ExternalLink, Eye, EyeOff, KeyRound, Lock, ShieldCheck, Users } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { ASSETS, MADRASA_META, getMadrasaAddress, isRtl, tr } from '../lib/i18n';
 import { FIREBASE_CONSOLE_AUTH_URL } from '../lib/firebase';
@@ -30,6 +30,7 @@ export function LoginView({ lang, onLangChange, initialMode, prefilledStudentId 
   const [googleLoading, setGoogleLoading] = useState(false);
   const [showAdminBox, setShowAdminBox] = useState(false);
   const [adminPassword, setAdminPassword] = useState('');
+  const [showAdminPass, setShowAdminPass] = useState(false);
   const [adminSubmitting, setAdminSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [heroFailed, setHeroFailed] = useState(false);
@@ -300,17 +301,27 @@ export function LoginView({ lang, onLangChange, initialMode, prefilledStudentId 
                       </button>
                     </div>
                     <div className="flex items-center gap-2">
-                      <input
-                        id="super-admin-pass-input"
-                        type="password"
-                        required
-                        dir="ltr"
-                        autoFocus
-                        value={adminPassword}
-                        onChange={(e) => setAdminPassword(e.target.value)}
-                        placeholder={tr('passwordLabel', lang)}
-                        className="flex-1 min-h-[40px] px-3 rounded-xl bg-[#FAFBFB] border border-[#CED7D2] text-[#111C17] font-mono text-xs focus:bg-white focus:border-[#0F5132] focus:outline-none"
-                      />
+                      <div className="relative flex-1">
+                        <input
+                          id="super-admin-pass-input"
+                          type={showAdminPass ? 'text' : 'password'}
+                          required
+                          dir="ltr"
+                          autoFocus
+                          value={adminPassword}
+                          onChange={(e) => setAdminPassword(e.target.value)}
+                          placeholder={tr('passwordLabel', lang)}
+                          className="w-full min-h-[40px] pl-3 pr-9 rounded-xl bg-[#FAFBFB] border border-[#CED7D2] text-[#111C17] font-mono text-xs focus:bg-white focus:border-[#0F5132] focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowAdminPass((prev) => !prev)}
+                          aria-label={showAdminPass ? 'Hide password' : 'Show password'}
+                          className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-[#5E6E66] hover:text-[#111C17] cursor-pointer"
+                        >
+                          {showAdminPass ? <EyeOff size={14} /> : <Eye size={14} />}
+                        </button>
+                      </div>
                       <button
                         type="submit"
                         disabled={adminSubmitting}
@@ -319,16 +330,20 @@ export function LoginView({ lang, onLangChange, initialMode, prefilledStudentId 
                         {adminSubmitting ? tr('loading', lang) : tr('signInButton', lang)}
                       </button>
                     </div>
-                    <div className="flex items-center justify-end">
-                      <button
-                        type="button"
-                        onClick={handleGoogleSignIn}
-                        disabled={googleLoading}
-                        className="text-[11px] font-medium text-[#5E6E66] hover:text-[#0F5132] hover:underline disabled:opacity-60 cursor-pointer"
-                      >
-                        {googleLoading ? tr('loading', lang) : tr('googleOwnerButton', lang)}
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={handleGoogleSignIn}
+                      disabled={googleLoading}
+                      className="w-full min-h-[38px] px-3 rounded-xl bg-white border border-[#CED7D2] text-[#111C17] text-xs font-medium hover:bg-[#F5F8F6] transition-colors flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+                    >
+                      <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
+                        <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z" />
+                        <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z" />
+                        <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z" />
+                        <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z" />
+                      </svg>
+                      <span>{googleLoading ? tr('loading', lang) : tr('googleOwnerButton', lang)}</span>
+                    </button>
                   </form>
                 )}
               </div>

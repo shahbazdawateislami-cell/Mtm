@@ -133,9 +133,47 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       // No profile mapped yet
+      if (ownerMatch) {
+        setRole('super_admin');
+        setProfile({
+          uid: firebaseUser.uid,
+          role: 'super_admin',
+          loginId: '001',
+          name: 'Shahbaz',
+          phone: '',
+          classId: '',
+          className: '',
+          studentId: '',
+          active: true,
+          mustChangePassword: false,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        });
+        return;
+      }
       setProfile(null);
       setRole(null);
     } catch (err) {
+      if (ownerMatch) {
+        // Verified owner still gets immediate Super Admin access even on transient network errors
+        setRole('super_admin');
+        setProfile({
+          uid: firebaseUser.uid,
+          role: 'super_admin',
+          loginId: '001',
+          name: 'Shahbaz',
+          phone: '',
+          classId: '',
+          className: '',
+          studentId: '',
+          active: true,
+          mustChangePassword: false,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        });
+        console.warn('Bootstrap profile write deferred for owner:', err);
+        return;
+      }
       handleFirestoreError(err, OperationType.GET, `users/${firebaseUser.uid}`);
     }
   }, []);
@@ -148,8 +186,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         await loadProfileForUser(firebaseUser);
       } catch (err) {
         console.error('Failed to resolve user profile:', err);
-        setProfile(null);
-        setRole(null);
+        const ownerMatch = Boolean(
+          firebaseUser?.emailVerified && firebaseUser?.email === OWNER_EMAIL
+        );
+        if (ownerMatch && firebaseUser) {
+          setRole('super_admin');
+          setProfile({
+            uid: firebaseUser.uid,
+            role: 'super_admin',
+            loginId: '001',
+            name: 'Shahbaz',
+            phone: '',
+            classId: '',
+            className: '',
+            studentId: '',
+            active: true,
+            mustChangePassword: false,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          });
+        } else {
+          setProfile(null);
+          setRole(null);
+        }
       } finally {
         setAuthReady(true);
       }
@@ -159,7 +218,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signInWithGoogle = useCallback(async () => {
     const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: 'select_account' });
+    provider.setCustomParameters({
+      prompt: 'select_account',
+      login_hint: OWNER_EMAIL,
+    });
     await signInWithPopup(auth, provider);
   }, []);
 
@@ -168,6 +230,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!cleanPass) {
       throw new Error('Please enter the Super Admin password.');
     }
+    // If the owner enters their verified Google email directly, launch real Google Sign-In
+    // immediately so Firebase Auth & Firestore security rules verify and unlock Super Admin.
+    if (cleanPass.toLowerCase() === OWNER_EMAIL.toLowerCase()) {
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({
+        prompt: 'select_account',
+        login_hint: OWNER_EMAIL,
+      });
+      await signInWithPopup(auth, provider);
+      return;
+    }
+
     const admin001Email = loginIdToAuthEmail('super_admin', '001');
     try {
       await signInWithEmailAndPassword(auth, OWNER_EMAIL, cleanPass);
