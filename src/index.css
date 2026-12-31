@@ -1,0 +1,93 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", "Noto Sans Devanagari", "Noto Naskh Arabic", ui-sans-serif, system-ui, sans-serif;
+  --font-urdu: "Noto Nastaliq Urdu", "Noto Naskh Arabic", serif;
+  --font-arabic: "Noto Naskh Arabic", "Plus Jakarta Sans", serif;
+  --font-hindi: "Noto Sans Devanagari", "Plus Jakarta Sans", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-emerald-brand: #0F5132;
+  --color-emerald-brand-hover: #0B3D26;
+  --color-emerald-tint: #EAF3EE;
+  --color-brass: #9A7B2C;
+  --color-brass-tint: #F7F2E4;
+  --color-canvas: #F6F8F7;
+  --color-ink: #111C17;
+  --color-ink-muted: #4E5D55;
+  --color-hairline: #DDE4E0;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+  }
+}
+
+.font-urdu-title {
+  font-family: var(--font-urdu);
+  line-height: 1.9;
+}
+
+.font-urdu-ui {
+  font-family: var(--font-arabic);
+  line-height: 1.65;
+}
+
+.font-hindi-ui {
+  font-family: var(--font-hindi);
+  line-height: 1.55;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Safe area padding for mobile bottom navigation */
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+/* Clean focus rings */
+:focus-visible {
+  outline: 2px solid #0F5132;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Clean ID card & report printing */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #FFFFFF !important;
+  }
+}
+
+/* html5-qrcode video sizing */
+#jq-qr-reader video {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  border-radius: 0.75rem;
+}
+#jq-qr-reader__scan_region {
+  background: transparent !important;
+}
+#jq-qr-reader__dashboard {
+  display: none !important;
+}

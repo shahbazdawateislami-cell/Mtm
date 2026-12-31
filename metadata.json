@@ -1,0 +1,6 @@
+{
+  "name": "جامعۃ القریش — Attendance",
+  "description": "Mobile-friendly trilingual (Hindi, Urdu, English) QR attendance, ID card, and parent portal for Jamia-tul-Quraish, Andhiyari Bagh, Gorakhpur.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

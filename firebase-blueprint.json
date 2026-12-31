@@ -1,0 +1,188 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Marks a Firebase Auth UID as a Super Admin of Jamia-tul-Quraish.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "staffId": { "type": "string", "minLength": 1, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "role": { "type": "string", "enum": ["super_admin"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "staffId", "name", "role", "createdAt", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Role mapping and private contact profile for Super Admin, Teacher, or Parent accounts.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["super_admin", "teacher", "parent"] },
+        "loginId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 0, "maxLength": 20 },
+        "classId": { "type": "string", "minLength": 0, "maxLength": 64 },
+        "className": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "studentId": { "type": "string", "minLength": 0, "maxLength": 64 },
+        "active": { "type": "boolean" },
+        "mustChangePassword": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "role", "loginId", "name", "phone", "classId", "className", "studentId", "active", "mustChangePassword", "createdAt", "updatedAt"]
+    },
+    "MadrasaClass": {
+      "title": "MadrasaClass",
+      "description": "A class (Darja) managed by Super Admin and assigned to a class teacher.",
+      "type": "object",
+      "properties": {
+        "classId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "nameUr": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "nameHi": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "teacherUid": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "teacherId": { "type": "string", "minLength": 0, "maxLength": 32 },
+        "teacherName": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "section": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["classId", "name", "nameUr", "nameHi", "teacherUid", "teacherId", "teacherName", "section", "active", "createdAt", "updatedAt"]
+    },
+    "Student": {
+      "title": "Student",
+      "description": "Student record with enrollment details, QR code token, and linked parent UID.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "fatherName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "dob": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "address": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "parentMobile": { "type": "string", "minLength": 6, "maxLength": 20, "pattern": "^[0-9+\\-\\s]{6,20}$" },
+        "rollNumber": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "classId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "className": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "qrToken": { "type": "string", "minLength": 8, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-:]+$" },
+        "parentUid": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "hasPhoto": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentId", "name", "fatherName", "dob", "address", "parentMobile", "rollNumber", "classId", "className", "qrToken", "parentUid", "hasPhoto", "active", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "StudentPhoto": {
+      "title": "StudentPhoto",
+      "description": "Compressed passport portrait data URL stored separately from student list documents.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "classId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dataUrl": { "type": "string", "minLength": 20, "maxLength": 45000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentId", "classId", "dataUrl", "updatedAt"]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "One attendance entry per student per day. Deterministic ID (date_studentId) blocks double marking.",
+      "type": "object",
+      "properties": {
+        "recordId": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}_[a-zA-Z0-9_\\-]+$" },
+        "studentId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "rollNumber": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "classId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "className": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "monthKey": { "type": "string", "minLength": 7, "maxLength": 7, "pattern": "^[0-9]{4}-[0-9]{2}$" },
+        "status": { "type": "string", "enum": ["present", "absent", "late", "excused"] },
+        "method": { "type": "string", "enum": ["qr", "manual", "auto_close"] },
+        "markedAt": { "type": "string", "format": "date-time" },
+        "markedTimeText": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "markedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "markedByName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "note": { "type": "string", "minLength": 0, "maxLength": 200 },
+        "parentUid": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["recordId", "studentId", "studentName", "rollNumber", "classId", "className", "date", "monthKey", "status", "method", "markedAt", "markedTimeText", "markedByUid", "markedByName", "note", "parentUid", "updatedAt"]
+    },
+    "AttendanceSession": {
+      "title": "AttendanceSession",
+      "description": "Tracks whether attendance for a class on a specific date is open or closed.",
+      "type": "object",
+      "properties": {
+        "sessionId": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}_[a-zA-Z0-9_\\-]+$" },
+        "classId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "className": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "status": { "type": "string", "enum": ["open", "closed"] },
+        "totalStudents": { "type": "integer" },
+        "presentCount": { "type": "integer" },
+        "absentCount": { "type": "integer" },
+        "closedByUid": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "closedByName": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "closedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sessionId", "classId", "className", "date", "status", "totalStudents", "presentCount", "absentCount", "closedByUid", "closedByName", "closedAt", "updatedAt"]
+    },
+    "MadrasaSettings": {
+      "title": "MadrasaSettings",
+      "description": "Public institutional branding metadata with no personal information.",
+      "type": "object",
+      "properties": {
+        "nameUr": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "nameEn": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "nameHi": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "address": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "seeded": { "type": "boolean" },
+        "studentSeq": { "type": "integer" },
+        "teacherSeq": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["nameUr", "nameEn", "nameHi", "address", "seeded", "studentSeq", "teacherSeq", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Super Admin UID registry."
+    },
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private role and contact profile for every user."
+    },
+    "/classes/{classId}": {
+      "schema": { "$ref": "#/entities/MadrasaClass" },
+      "description": "Madrasa classes (Darjas) and assigned teacher ID."
+    },
+    "/students/{studentId}": {
+      "schema": { "$ref": "#/entities/Student" },
+      "description": "Student roster scoped by classId and parentUid."
+    },
+    "/students/{studentId}/photo/{photoId}": {
+      "schema": { "$ref": "#/entities/StudentPhoto" },
+      "description": "Compressed student portrait subcollection."
+    },
+    "/attendance/{recordId}": {
+      "schema": { "$ref": "#/entities/AttendanceRecord" },
+      "description": "Daily attendance records keyed deterministically by date_studentId."
+    },
+    "/attendanceSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/AttendanceSession" },
+      "description": "Class daily close status keyed by date_classId."
+    },
+    "/settings/{docId}": {
+      "schema": { "$ref": "#/entities/MadrasaSettings" },
+      "description": "Public madrasa branding and counters."
+    }
+  }
+}
