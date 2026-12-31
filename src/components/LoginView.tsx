@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { Copy, Check, ExternalLink, KeyRound, ShieldCheck, Users } from 'lucide-react';
+import { ExternalLink, KeyRound, Lock, ShieldCheck, Users } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { ASSETS, MADRASA_META, getMadrasaAddress, isRtl, tr } from '../lib/i18n';
 import { FIREBASE_CONSOLE_AUTH_URL } from '../lib/firebase';
-import { formatReadableError, getParentPortalUrl } from '../lib/utils';
+import { formatReadableError } from '../lib/utils';
 import type { Language } from '../lib/types';
 import { BrandMark } from './BrandMark';
 import { LanguageSwitch } from './LanguageSwitch';
@@ -16,18 +16,24 @@ interface Props {
 }
 
 export function LoginView({ lang, onLangChange, initialMode, prefilledStudentId }: Props) {
-  const { signInWithGoogle, signInStaffWithId, signInParentWithId, emailAuthDisabled } = useAuth();
+  const {
+    signInWithGoogle,
+    signInSuperAdminWithPassword,
+    signInStaffWithId,
+    signInParentWithId,
+    emailAuthDisabled,
+  } = useAuth();
   const [mode, setMode] = useState<'staff' | 'parent'>(initialMode);
   const [loginId, setLoginId] = useState(initialMode === 'parent' ? prefilledStudentId || '' : '');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [showAdminBox, setShowAdminBox] = useState(false);
+  const [adminPassword, setAdminPassword] = useState('');
+  const [adminSubmitting, setAdminSubmitting] = useState(false);
   const [error, setError] = useState('');
-  const [copiedLink, setCopiedLink] = useState(false);
   const [heroFailed, setHeroFailed] = useState(false);
   const rtl = isRtl(lang);
-
-  const parentUrl = getParentPortalUrl();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,6 +53,20 @@ export function LoginView({ lang, onLangChange, initialMode, prefilledStudentId 
     }
   };
 
+  const handleSuperAdminSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setAdminSubmitting(true);
+    try {
+      await signInSuperAdminWithPassword(adminPassword);
+    } catch (err) {
+      const readable = formatReadableError(err);
+      setError(readable === 'auth/operation-not-allowed' ? tr('authProviderNoticeBody', lang) : readable);
+    } finally {
+      setAdminSubmitting(false);
+    }
+  };
+
   const handleGoogleSignIn = async () => {
     setError('');
     setGoogleLoading(true);
@@ -56,16 +76,6 @@ export function LoginView({ lang, onLangChange, initialMode, prefilledStudentId 
       setError(formatReadableError(err));
     } finally {
       setGoogleLoading(false);
-    }
-  };
-
-  const handleCopyParentLink = async () => {
-    try {
-      await navigator.clipboard.writeText(parentUrl);
-      setCopiedLink(true);
-      setTimeout(() => setCopiedLink(false), 2000);
-    } catch {
-      // Fallback ignored
     }
   };
 
@@ -254,47 +264,73 @@ export function LoginView({ lang, onLangChange, initialMode, prefilledStudentId 
                 </button>
               </form>
 
-              {mode === 'staff' && (
-                <>
-                  <div className="my-5 flex items-center gap-3 text-xs text-[#6B7A72]">
-                    <div className="flex-1 h-px bg-[#E3EAE6]" />
-                    <span>or</span>
-                    <div className="flex-1 h-px bg-[#E3EAE6]" />
+              {/* Compact Super Admin password-only entry */}
+              <div className="mt-6 pt-4 border-t border-[#EAEFEA]">
+                {!showAdminBox ? (
+                  <div className="flex items-center justify-center">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowAdminBox(true);
+                        setError('');
+                      }}
+                      className="inline-flex items-center gap-1.5 min-h-[34px] px-3 rounded-lg text-xs font-medium text-[#5E6E66] hover:text-[#0F5132] hover:bg-[#EAF3EE] transition-colors cursor-pointer"
+                    >
+                      <Lock size={13} aria-hidden="true" />
+                      <span>{tr('roleSuperAdmin', lang)}</span>
+                    </button>
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={handleGoogleSignIn}
-                    disabled={googleLoading}
-                    className="w-full min-h-[46px] px-4 rounded-xl bg-white border border-[#CED7D2] text-[#111C17] text-sm font-medium hover:bg-[#F5F8F6] transition-colors flex items-center justify-center gap-2.5 disabled:opacity-60 cursor-pointer"
-                  >
-                    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-                      <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z" />
-                      <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z" />
-                      <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z" />
-                      <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z" />
-                    </svg>
-                    <span>{googleLoading ? tr('loading', lang) : tr('googleOwnerButton', lang)}</span>
-                  </button>
-                </>
-              )}
-
-              {/* Shareable parent link strip */}
-              <div className="mt-6 pt-4 border-t border-[#EAEFEA] flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-xs font-medium text-[#4E5D55]">{tr('parentLinkLabel', lang)}</p>
-                  <p className="text-xs font-mono text-[#0F5132] truncate" dir="ltr">
-                    {parentUrl}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleCopyParentLink}
-                  className="min-h-[38px] px-3 rounded-lg bg-[#EAF3EE] text-[#0F5132] text-xs font-medium hover:bg-[#D8EADE] transition-colors flex items-center gap-1.5 shrink-0 cursor-pointer"
-                >
-                  {copiedLink ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
-                  <span>{copiedLink ? tr('copied', lang) : tr('copy', lang)}</span>
-                </button>
+                ) : (
+                  <form onSubmit={handleSuperAdminSubmit} className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F5132]">
+                        <Lock size={13} aria-hidden="true" />
+                        <span>{tr('roleSuperAdmin', lang)}</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowAdminBox(false);
+                          setAdminPassword('');
+                          setError('');
+                        }}
+                        className="text-[11px] text-[#5E6E66] hover:text-[#111C17] cursor-pointer"
+                      >
+                        {tr('cancel', lang)}
+                      </button>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <input
+                        id="super-admin-pass-input"
+                        type="password"
+                        required
+                        dir="ltr"
+                        autoFocus
+                        value={adminPassword}
+                        onChange={(e) => setAdminPassword(e.target.value)}
+                        placeholder={tr('passwordLabel', lang)}
+                        className="flex-1 min-h-[40px] px-3 rounded-xl bg-[#FAFBFB] border border-[#CED7D2] text-[#111C17] font-mono text-xs focus:bg-white focus:border-[#0F5132] focus:outline-none"
+                      />
+                      <button
+                        type="submit"
+                        disabled={adminSubmitting}
+                        className="min-h-[40px] px-4 rounded-xl bg-[#0F5132] text-white text-xs font-semibold hover:bg-[#0B3D26] disabled:opacity-60 whitespace-nowrap cursor-pointer"
+                      >
+                        {adminSubmitting ? tr('loading', lang) : tr('signInButton', lang)}
+                      </button>
+                    </div>
+                    <div className="flex items-center justify-end">
+                      <button
+                        type="button"
+                        onClick={handleGoogleSignIn}
+                        disabled={googleLoading}
+                        className="text-[11px] font-medium text-[#5E6E66] hover:text-[#0F5132] hover:underline disabled:opacity-60 cursor-pointer"
+                      >
+                        {googleLoading ? tr('loading', lang) : tr('googleOwnerButton', lang)}
+                      </button>
+                    </div>
+                  </form>
+                )}
               </div>
             </div>
           </section>

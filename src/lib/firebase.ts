@@ -6,9 +6,11 @@ import {
   type Auth,
 } from 'firebase/auth';
 import {
+  initializeFirestore,
   getFirestore,
   doc,
   getDocFromServer,
+  type Firestore,
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 import type { UserRole } from './types';
@@ -19,8 +21,24 @@ export const FIREBASE_CONSOLE_AUTH_URL = `https://console.firebase.google.com/pr
 
 const app = getApps().find((a) => a.name === '[DEFAULT]') ?? initializeApp(firebaseConfig);
 
-// Pass firestoreDatabaseId explicitly for Enterprise Edition databases.
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+// Use long-polling transport with explicit databaseId so Firestore connects reliably
+// in iframe / proxy environments where WebChannel streaming may stall for 10s.
+function createDb(): Firestore {
+  try {
+    return initializeFirestore(
+      app,
+      {
+        experimentalForceLongPolling: true,
+        ignoreUndefinedProperties: true,
+      },
+      firebaseConfig.firestoreDatabaseId
+    );
+  } catch {
+    return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+  }
+}
+
+export const db = createDb();
 export const auth = getAuth(app);
 
 let secondaryAppInstance: FirebaseApp | null = null;
@@ -142,12 +160,26 @@ export function handleFirestoreError(
   throw new Error(JSON.stringify(errInfo));
 }
 
-export async function testConnection(): Promise<void> {
+export async function testConnection(retried = false): Promise<void> {
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
   } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
+    const code = typeof error === 'object' && error !== null && 'code' in error
+      ? String((error as { code?: unknown }).code)
+      : '';
+    if (code === 'permission-denied') {
+      // Backend responded and enforced rules — connection is healthy.
+      return;
+    }
+    const isOffline =
+      code === 'unavailable' ||
+      (error instanceof Error && error.message.toLowerCase().includes('offline'));
+    if (isOffline && !retried) {
+      await new Promise((r) => setTimeout(r, 2000));
+      return testConnection(true);
+    }
+    if (isOffline) {
+      console.warn('Firestore backend is currently unreachable. Retrying automatically when network recovers.');
     }
   }
 }

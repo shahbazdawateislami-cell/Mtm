@@ -37,6 +37,7 @@ interface AuthContextValue {
   isOwner: boolean;
   emailAuthDisabled: boolean;
   signInWithGoogle: () => Promise<void>;
+  signInSuperAdminWithPassword: (password: string) => Promise<void>;
   signInStaffWithId: (loginId: string, password: string) => Promise<void>;
   signInParentWithId: (studentId: string, pin: string) => Promise<void>;
   changeOwnPassword: (currentPassword: string, newPassword: string) => Promise<void>;
@@ -162,6 +163,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await signInWithPopup(auth, provider);
   }, []);
 
+  const signInSuperAdminWithPassword = useCallback(async (password: string) => {
+    const cleanPass = normalizePassword(password);
+    if (!cleanPass) {
+      throw new Error('Please enter the Super Admin password.');
+    }
+    const admin001Email = loginIdToAuthEmail('super_admin', '001');
+    try {
+      await signInWithEmailAndPassword(auth, OWNER_EMAIL, cleanPass);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (msg.includes('auth/operation-not-allowed')) {
+        setEmailAuthDisabled(true);
+        throw err;
+      }
+      if (msg.includes('auth/invalid-credential') || msg.includes('auth/user-not-found')) {
+        // Fallback to Staff ID 001 auth email if password was set via Settings
+        await signInWithEmailAndPassword(auth, admin001Email, cleanPass);
+        return;
+      }
+      throw err;
+    }
+  }, []);
+
   const signInStaffWithId = useCallback(async (loginId: string, password: string) => {
     const cleanId = loginId.trim();
     const cleanPass = normalizePassword(password);
@@ -258,6 +282,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isOwner,
         emailAuthDisabled,
         signInWithGoogle,
+        signInSuperAdminWithPassword,
         signInStaffWithId,
         signInParentWithId,
         changeOwnPassword,
